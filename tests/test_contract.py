@@ -18,6 +18,14 @@ pytestmark = pytest.mark.contract
 REDIRECT_URI = "com.dkv-mobility.app://oauth2redirect"
 
 
+def get(consts, url, **kwargs):
+    """GET with the integration's name; DKV turns away the library default."""
+    headers = {"User-Agent": consts.USER_AGENT}
+    return with_retry(
+        lambda: requests.get(url, headers=headers, timeout=30, **kwargs)
+    )
+
+
 def with_retry(call, attempts=3):
     """DKV occasionally resets a connection; retry before failing."""
     for _ in range(attempts - 1):
@@ -28,7 +36,7 @@ def with_retry(call, attempts=3):
     return call()
 
 
-def authorize(api_module, **replace):
+def authorize(api_module, consts, **replace):
     """GET the authorize URL the integration builds, without following."""
     _, challenge = api_module.DkvApiClient.generate_pkce_pair()
     url = api_module.DkvApiClient.build_authorize_url(
@@ -36,21 +44,24 @@ def authorize(api_module, **replace):
     )
     for key, value in replace.items():
         url = re.sub(rf"{key}=[^&]*", f"{key}={value}", url)
-    return with_retry(
-        lambda: requests.get(url, allow_redirects=False, timeout=30)
-    )
+    return get(consts, url, allow_redirects=False)
 
 
 def token_post(consts, **data):
     return with_retry(
-        lambda: requests.post(consts.TOKEN_URL, data=data, timeout=30)
+        lambda: requests.post(
+            consts.TOKEN_URL,
+            data=data,
+            headers={"User-Agent": consts.USER_AGENT},
+            timeout=30,
+        )
     )
 
 
 class TestAuthorizeEndpoint:
-    def test_login_page_is_served(self, api_module):
+    def test_login_page_is_served(self, api_module, consts):
         """Client, redirect URI, scopes and PKCE are all accepted."""
-        r = authorize(api_module)
+        r = authorize(api_module, consts)
         assert r.status_code == 200, (
             f"DKV rejects the login request: HTTP {r.status_code} "
             f"{r.headers.get('location', '')[:200]}"
@@ -58,19 +69,28 @@ class TestAuthorizeEndpoint:
         # The form posts to this endpoint; the README names it too.
         assert "login-actions/authenticate" in r.text
 
-    def test_unknown_client_is_rejected(self, api_module):
+    def test_unknown_client_is_rejected(self, api_module, consts):
         """Control: proves the check above can fail."""
-        assert authorize(api_module, client_id="no-such-client").status_code == 400
+        assert authorize(api_module, consts, client_id="no-such-client").status_code == 400
 
-    def test_unknown_redirect_is_rejected(self, api_module):
+    def test_unknown_redirect_is_rejected(self, api_module, consts):
         _, challenge = api_module.DkvApiClient.generate_pkce_pair()
         url = api_module.DkvApiClient.build_authorize_url(
             "s", "https://example.invalid/cb", challenge
         )
-        r = with_retry(
-            lambda: requests.get(url, allow_redirects=False, timeout=30)
-        )
+        r = get(consts, url, allow_redirects=False)
         assert r.status_code == 400
+
+
+class TestApiEndpoint:
+    def test_protection_lets_the_integration_through(self, api_module, consts):
+        """With a dead token the API answers 401; 403 means we are blocked."""
+        client = api_module.DkvApiClient("", "", access_token="not-a-token")
+        url = f"{consts.BASE_URL}/overview/v3/charge-points"
+        r = with_retry(
+            lambda: requests.get(url, headers=client._headers(), timeout=30)
+        )
+        assert r.status_code == 401
 
 
 class TestTokenEndpoint:

@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/).
 
+## [1.4.1] - 2026-12-30
+
+### Fixed
+
+- **DKV wies alle Abfragen mit HTTP 403 ab.** Der Schutzdienst vor DKV lehnt
+  seit dem 30.12.2026 die Standard-Kennung der Python-Bibliothek
+  (`python-requests`) ab. Die Integration sendet jetzt bei jeder Anfrage eine
+  eigene Kennung (`DKV-At-Home-HomeAssistant`). Eine neue Anmeldung ist nicht
+  nötig.
+
 ## [1.4.0] - 2026-11-24
 
 ### Added
