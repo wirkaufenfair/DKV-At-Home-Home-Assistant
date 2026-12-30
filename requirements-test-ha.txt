@@ -1,1 +1,4 @@
 pytest-homeassistant-custom-component
+# Only for the tests: habluetooth 10 lacks a function the Home Assistant test
+# plugin patches (every HA test fails at setup). 7.x ran green.
+habluetooth<8

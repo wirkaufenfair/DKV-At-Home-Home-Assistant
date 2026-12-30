@@ -25,6 +25,7 @@ from .const import (
     STOP_APP_TOKEN,
     STOP_URL,
     TOKEN_URL,
+    USER_AGENT,
 )
 
 AUTH_URL = (
@@ -260,6 +261,7 @@ class DkvApiClient:
                 "client_id": self.client_id,
                 "refresh_token": self.refresh_token,
             },
+            headers={"User-Agent": USER_AGENT},
             timeout=30,
         )
         if r.status_code != 200:
@@ -310,7 +312,10 @@ class DkvApiClient:
             )
 
     def _headers(self) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self.access_token}"}
+        return {
+            "User-Agent": USER_AGENT,
+            "Authorization": f"Bearer {self.access_token}",
+        }
 
     def _get_charge_point(self) -> dict:
         r = requests.get(
@@ -470,6 +475,7 @@ class DkvApiClient:
                 "redirect_uri": redirect_uri,
                 "code_verifier": code_verifier,
             },
+            headers={"User-Agent": USER_AGENT},
             timeout=30,
         )
         if r.status_code != 200:

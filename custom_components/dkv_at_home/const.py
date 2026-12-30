@@ -8,6 +8,10 @@ DOMAIN = "dkv_at_home"
 # which yields a long-lived (typically 30+ day) refresh token suitable for
 # unattended polling from Home Assistant.
 CLIENT_ID = "dkv-app"
+# Sent with every request. The protection service in front of DKV (Akamai)
+# turns away the library default "python-requests/x.y" with HTTP 403. The name
+# says who is asking; it does not pose as the app or a browser.
+USER_AGENT = "DKV-At-Home-HomeAssistant"
 TOKEN_URL = (
     "https://my.dkv-mobility.com/auth/realms/dkv/"
     "protocol/openid-connect/token"

@@ -156,6 +156,18 @@ class TestChargePoint:
         auth = http.calls[0]["headers"]["Authorization"]
         assert auth == f"Bearer {client.access_token}"
 
+    def test_every_request_names_the_integration(
+        self, http, client, consts
+    ):
+        """DKV's protection turns away the default python-requests name."""
+        http.add("POST", "openid-connect/token", token_response())
+        http.add("GET", "charge-points", FakeResponse(200, [CP_IDLE]))
+        client._refresh()
+        client._get_charge_point()
+        assert [c["headers"]["User-Agent"] for c in http.calls] == [
+            consts.USER_AGENT
+        ] * 2
+
     def test_401_triggers_refresh_and_retry(self, http, client):
         http.add(
             "GET",
